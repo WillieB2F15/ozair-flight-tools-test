@@ -1,2 +1,2 @@
-OzAir Flight Tools v0.32.33 — Flight Data Card enhancements.
-Deploy all files to GitHub main. Local times require a fresh or revised JetInsight itinerary import; missing or changed schedule values display a dash. Required Fuel uses the existing per-leg field. Print/save handler unchanged. Verify on iPad before rollout.
+OzAir Flight Tools v0.32.34 — Pilot rollout baseline.
+Deploy all files to GitHub main. Flight Data Card order: FOB, Required Fuel, Planned Burn, Land Fuel, Fuel Buy, Min Buy. All other functionality retained. Verify deployed version and card order before distribution.
