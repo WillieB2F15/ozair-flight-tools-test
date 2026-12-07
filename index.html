@@ -376,7 +376,7 @@ body.print-datacard #datacard .dc-sheet .dc-flightplan-line>.dc-item:first-child
 <main class="wrap">
 <div class="view" id="home"><section><h2>OzAir Flight Tools — Administrator Edition</h2><p class="muted">Select a tool to begin. All four tools work offline. • Pilot test v0.32.34</p><div class="homegrid"><button class="homebtn" data-view="calculator"><span>▦</span><b>Fuel Calculator</b><small>Quick post-landing fuel orders in gallons and per wing</small></button><button class="homebtn" data-view="planner"><span>✈</span><b>Fuel Planner</b><small>Build and compare three plans, save trips and versions</small></button><button class="homebtn" data-view="datacard"><span>▤</span><b>Flight Data Card</b><small>Review and print a trip card from your flight plan</small></button><button class="homebtn" data-view="admin"><span>⚙</span><b>Administration</b><small>Preview company information management and updates</small></button></div></section></div><div class="view" hidden="" id="planner"><div class="toolbar"><button class="alt" data-view="home">← Home</button><strong id="tripstatus"></strong><span class="muted" id="dirtyflag"></span></div><section id="jetimport" class="import-panel">
 <div class="import-head"><div><h2>Trip Document Import</h2><p class="muted">JetInsight itineraries + downloaded FltPlan navigation logs · one combined flight plan</p></div><span class="import-dev">PILOT TEST</span></div>
-<div class="import-mode" role="group" aria-label="Import action"><label><input type="radio" name="ji-mode" value="new" checked><span>New Flight Plan</span><small style="display:block;margin:3px 0 0 22px;font-weight:normal;line-height:1.35">Replaces the current trip after confirmation.</small></label><label><input type="radio" name="ji-mode" value="revise"><span>Revise Existing Plan</span><small style="display:block;margin:3px 0 0 22px;font-weight:normal;line-height:1.35">Updates matching legs and preserves their fuel plans; unmatched revisions are blocked.</small></label></div>
+<div class="import-mode" role="group" aria-label="Import action"><label><input type="radio" name="ji-mode" value="new" checked><span>New Flight Plan</span><small style="display:block;margin:3px 0 0 22px;font-weight:normal;line-height:1.35">Replaces the current trip after confirmation.</small></label><label><input type="radio" name="ji-mode" value="revise"><span>Revise Existing Plan</span><small style="display:block;margin:3px 0 0 22px;font-weight:normal;line-height:1.35">Reviews itinerary changes before applying them.</small></label></div>
 <div class="import-upload"><div class="import-upload-label"><b>PDF documents</b><span class="muted">Choose multiple downloaded PDFs in one selection.</span></div><input accept=".pdf,application/pdf" id="ji-files" multiple type="file"/></div>
 <div class="import-queue-line"><span id="ji-filecount" class="muted">No documents selected</span></div>
 <div id="ji-queue" class="import-queue" hidden>No PDFs selected.</div>
@@ -518,9 +518,9 @@ const order=(l,p)=>{const aircraft=ac(),d=density(l);if(!aircraft||!d)return nul
 const emptyLeg=(prev)=>({trip_code:'',trip_date:'',departure_utc_date:'',arrival_utc_date:'',to_utc:'',land_utc:'',zfw_lb:'',fuel_purchase_method:'',departure:prev?prev.destination:'',destination:'',temperature_band:'',arrival_temperature_band:'',burn_lb:0,required_fuel_lb:0,fuel_price_per_gal:0,waiverable_ramp_fee_usd:0,minimum_gallons_for_waiver:0,mandatory_fees_usd:0,forecast_temp_c:'',forecast_source:'',forecast_status:'Not retrieved',plans:{'1':{purchase_lb:0},'2':{purchase_lb:0},'3':{purchase_lb:0}}});
 function reset(){version=1;dirty=false;model={trip:'',tail:'',initial:0,density_method:'forecast',legs:[emptyLeg(),emptyLeg()]};render();}
 function field(i,key,label,kind='text',extra=''){const l=model.legs[i],v=l[key]??'';return `<label>${label}<input data-i="${i}" data-field="${key}" type="${kind}" ${kind==='number'?`inputmode="${key==='fuel_price_per_gal'||key==='waiverable_ramp_fee_usd'||key==='mandatory_fees_usd'?'decimal':'numeric'}"`: ''} value="${esc(v)}" ${extra}></label>`;}
-function utcfield(i,key,label){const l=model.legs[i],dateKey=key==='to_utc'?'departure_utc_date':'arrival_utc_date';const date=l[dateKey]||l.trip_date||'',time=l[key]||'';const display=date&&time?`${date.slice(5,7)}/${date.slice(8,10)}/${date.slice(2,4)} ${time}`:'';return `<label>${label} (GMT)<input data-i="${i}" data-field="${key}" type="text" inputmode="text" placeholder="MM/DD/YY HH:MM" maxlength="14" value="${esc(display)}" title="GMT date and 24-hour time"><span class="field-note">MM/DD/YY HH:MM GMT</span></label>`;}
-function parseGMTInput(v){v=String(v||'').trim();if(!v)return {date:'',time:''};const m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\s+(\d{1,2}):(\d{2})$/);if(!m)return null;const year=Number(m[3].length===2?'20'+m[3]:m[3]),month=+m[1],day=+m[2],hour=+m[4],minute=+m[5];const d=new Date(Date.UTC(year,month-1,day));if(d.getUTCFullYear()!==year||d.getUTCMonth()!==month-1||d.getUTCDate()!==day||hour>23||minute>59)return null;return {date:`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,time:`${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`};}
-function displayGMT(l,arrival=false){const date=(arrival?l.arrival_utc_date:l.departure_utc_date)||l.trip_date||'',time=arrival?l.land_utc:l.to_utc;return date&&time?`${date.slice(5,7)}/${date.slice(8,10)}/${date.slice(2,4)} ${time} GMT`:'—';}
+function utcfield(i,key,label){const l=model.legs[i],dateKey=key==='to_utc'?'departure_utc_date':'arrival_utc_date';const date=l[dateKey]||l.trip_date||'',time=l[key]||'';const display=date&&time?`${date.slice(5,7)}/${date.slice(8,10)}/${date.slice(2,4)} ${time}`:(time||'TBD');return `<label>${label} (GMT)<input data-i="${i}" data-field="${key}" type="text" inputmode="text" placeholder="MM/DD/YY HH:MM" maxlength="14" value="${esc(display)}" title="GMT date and 24-hour time"><span class="field-note">MM/DD/YY HH:MM GMT</span></label>`;}
+function parseGMTInput(v,existingDate=''){v=String(v||'').trim();if(!v||/^tbd$/i.test(v))return {date:existingDate,time:''};if(/^(?:[01]\d|2[0-3]):?[0-5]\d$/.test(v))return {date:existingDate,time:v.replace(':','').replace(/^(\d{2})(\d{2})$/,'$1:$2')};const m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\s+(\d{1,2}):?(\d{2})$/);if(!m)return null;const year=Number(m[3].length===2?'20'+m[3]:m[3]),month=+m[1],day=+m[2],hour=+m[4],minute=+m[5];const d=new Date(Date.UTC(year,month-1,day));if(d.getUTCFullYear()!==year||d.getUTCMonth()!==month-1||d.getUTCDate()!==day||hour>23||minute>59)return null;return {date:`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,time:`${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`};}
+function displayGMT(l,arrival=false){const date=(arrival?l.arrival_utc_date:l.departure_utc_date)||l.trip_date||'',time=arrival?l.land_utc:l.to_utc;return date&&time?`${date.slice(5,7)}/${date.slice(8,10)}/${date.slice(2,4)} ${time} GMT`:(time?time+' GMT':'TBD');}
 function bandfield(i,key,label){return `<label>${label}<select data-i="${i}" data-field="${key}"><option value="">Select temperature</option>${BANDS.map(b=>`<option value="${esc(b.label)}" ${model.legs[i][key]===b.label?'selected':''}>${esc(b.label)}</option>`).join('')}</select></label>`;}
 function methodfield(i){return `<label>Fuel purchase method<select data-i="${i}" data-field="fuel_purchase_method"><option value="">Select method</option>${methodData.map(m=>`<option value="${esc(m)}" ${model.legs[i].fuel_purchase_method===m?'selected':''}>${esc(m)}</option>`).join('')}</select></label>`;}
 function weatherField(i){const l=model.legs[i];return `<div class="temp-band-field">${bandfield(i,'temperature_band','Departure temperature range')}<span class="field-note">${esc(weatherStatus(l))}</span></div>`;}
@@ -556,7 +556,7 @@ $('planlegs').innerHTML=model.legs.map((l,i)=>`<article class="legrow"><div clas
 function render(){if($('density-method'))$('density-method').value=model.density_method||'forecast';if($('wx-fetch'))$('wx-fetch').disabled=(model.density_method||'forecast')!=='forecast';renderBaseline();renderPlans();renderStatus();}
 function renderStatus(){const first=model.legs[0]||{},code=(first.trip_code||'NEW TRIP').toUpperCase();$('tripstatus').textContent=code+' — Version '+String(version).padStart(2,'0');$('dirtyflag').textContent=dirty?'Unsaved changes':'';}
 function markDirty(){dirty=true;renderStatus();}
-function normalizeTrip(obj){if(!Array.isArray(obj.legs)||obj.legs.length<2||!obj.legs.every(l=>l.plans&&['1','2','3'].every(p=>l.plans[p])))throw Error('Invalid trip file');return {trip:obj.trip||'',tail:obj.tail||'',initial:n(obj.initial),density_method:obj.density_method||'forecast',legs:obj.legs.map(l=>({...emptyLeg(),...l,fuel_purchase_method:LEGACY_METHODS[l.fuel_purchase_method]||l.fuel_purchase_method||'',trip_code:String(l.trip_code||'').toUpperCase().slice(0,6),departure:String(l.departure||'').toUpperCase().slice(0,4),destination:String(l.destination||'').toUpperCase().slice(0,4)}))};}
+function normalizeTrip(obj){if(!Array.isArray(obj.legs)||obj.legs.length<1||!obj.legs.every(l=>l.plans&&['1','2','3'].every(p=>l.plans[p])))throw Error('Invalid trip file');return {trip:obj.trip||'',tail:obj.tail||'',initial:obj.initial===''?'':n(obj.initial),density_method:obj.density_method||'forecast',legs:obj.legs.map(l=>({...emptyLeg(),...l,fuel_purchase_method:LEGACY_METHODS[l.fuel_purchase_method]||l.fuel_purchase_method||'',trip_code:String(l.trip_code||'').toUpperCase().slice(0,6),departure:String(l.departure||'').toUpperCase().slice(0,4),destination:String(l.destination||'').toUpperCase().slice(0,4)}))};}
 function tripFileName(){const l=model.legs[0]||{},date=String(l.trip_date||'').replace(/-/g,''),code=String(l.trip_code||'').toUpperCase();return ( /^\d{8}$/.test(date)?date:'UNDATED')+'_'+(/^[A-Z0-9]{6}$/.test(code)?code:'NEWTRP')+'_V'+String(version).padStart(2,'0')+'.json';}
 function download(name,data){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 function storeDraft(){try{localStorage.setItem('ozair-v031a-pilot-draft',JSON.stringify({model,version}));}catch(e){}}
@@ -564,7 +564,7 @@ function saveTrip(next=false){if(next)version++;const name=tripFileName();downlo
 function safeLeave(){if(!dirty)return true;return confirm('You have unsaved changes. Continue without saving? Choose Cancel to return and save the trip first.');}
 function openView(id){if(id==='home'&&$('planner').hidden===false&&!safeLeave())return;document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==id);if(id==='calculator')clearCalculator();if(id==='datacard')renderDataCard();if(id==='admin')renderAdmin();window.scrollTo(0,0);}
 
-$('inputs').addEventListener('change',e=>{const t=e.target;if(!t.dataset.field)return;const i=Number(t.dataset.i),f=t.dataset.field;if(['to_utc','land_utc'].includes(f)){const parsed=parseGMTInput(t.value);if(!parsed){alert('Enter GMT date/time as MM/DD/YY HH:MM (example: 10/23/26 00:30).');t.focus();return;}model.legs[i][f]=parsed.time;model.legs[i][f==='to_utc'?'departure_utc_date':'arrival_utc_date']=parsed.date;}else{model.legs[i][f]=t.type==='number'?(t.value===''?'':n(t.value)):(['departure','destination','trip_code'].includes(f)?t.value.toUpperCase().trim():t.value);}if(f==='temperature_band'){model.legs[i].forecast_source='manual';model.legs[i].forecast_status='Manual temperature band selected';model.legs[i].forecast_temp_c='';}if(f==='arrival_temperature_band'){model.legs[i].arrival_forecast_source='manual';model.legs[i].arrival_forecast_status='Manual temperature band selected';model.legs[i].arrival_forecast_temp_c='';}
+$('inputs').addEventListener('change',e=>{const t=e.target;if(!t.dataset.field)return;const i=Number(t.dataset.i),f=t.dataset.field;if(['to_utc','land_utc'].includes(f)){const parsed=parseGMTInput(t.value,model.legs[i][f==='to_utc'?'departure_utc_date':'arrival_utc_date']||model.legs[i].trip_date||'');if(!parsed){alert('Enter GMT date/time as MM/DD/YY HH:MM (example: 10/23/26 00:30).');t.focus();return;}model.legs[i][f]=parsed.time;model.legs[i][f==='to_utc'?'departure_utc_date':'arrival_utc_date']=parsed.date;}else{model.legs[i][f]=t.type==='number'?(t.value===''?'':n(t.value)):(['departure','destination','trip_code'].includes(f)?t.value.toUpperCase().trim():t.value);}if(f==='temperature_band'){model.legs[i].forecast_source='manual';model.legs[i].forecast_status='Manual temperature band selected';model.legs[i].forecast_temp_c='';}if(f==='arrival_temperature_band'){model.legs[i].arrival_forecast_source='manual';model.legs[i].arrival_forecast_status='Manual temperature band selected';model.legs[i].arrival_forecast_temp_c='';}
 if(f==='destination'&&model.legs[i+1]){const next=model.legs[i+1],old=canonicalAirport(next.departure),prior=canonicalAirport(t.dataset.oldValue||'');if(!next.departure||old===canonicalAirport(t.dataset.oldValue||'')||confirm('Next leg has a different departure airport. Replace it with '+model.legs[i].destination+'?'))next.departure=model.legs[i].destination;}
 markDirty();render();});
 $('inputs').addEventListener('focusin',e=>{const t=e.target;if(['destination','arrival_temperature_band'].includes(t.dataset.field))t.dataset.oldValue=t.value;},true);
@@ -922,7 +922,7 @@ function validate(parsed){
  if(legs.some(l=>!l.tripCode))warnings.push('A trip code could not be detected. Verify source itineraries.');
  // Compare trip boundaries in time order, not individual legs crossing midnight.
  let trips=parsed.filter(p=>p.legs.length).map(p=>{
-  let sorted=[...p.legs].sort((a,b)=>(timestamp(a.departureUTCDate,a.departureUTC)??Infinity)-(timestamp(b.departureUTCDate,b.departureUTC)??Infinity)||a.originalLeg-b.originalLeg);
+  let sorted=[...p.legs];
   return {code:p.trip||'(unknown)',tail:p.tail,first:sorted[0],last:sorted[sorted.length-1],legs:sorted};
  });
  trips.sort((a,b)=>(timestamp(a.first.departureUTCDate,a.first.departureUTC)??Infinity)-(timestamp(b.first.departureUTCDate,b.first.departureUTC)??Infinity));
@@ -956,7 +956,7 @@ async function loadReader(){
 
 function selectTripAndReview(){
  const parsed=allParsed.filter(p=>p.legs.length);
- legs=parsed.flatMap(p=>p.legs).sort((a,b)=>(timestamp(a.departureUTCDate,a.departureUTC)??Infinity)-(timestamp(b.departureUTCDate,b.departureUTC)??Infinity)||a.originalLeg-b.originalLeg);
+ legs=parsed.flatMap(p=>p.legs);
  const airport=x=>String(x||'').toUpperCase().replace(/^K(?=[A-Z]{3}$)/,'');
  const target=legs.length?legs.map(l=>({from:l.from,to:l.to,aircraft:l.aircraft,departureUTCDate:l.departureUTCDate})):model.legs.map(l=>({from:l.departure,to:l.destination,aircraft:'N'+model.tail,departureUTCDate:l.departure_utc_date}));
  navLogs=allNavLogs.filter(n=>target.some(l=>airport(l.from)===airport(n.from)&&airport(l.to)===airport(n.to)));
@@ -1000,36 +1000,45 @@ $('ji-apply').onclick=()=>{
  applyNav(model.legs);markDirty();render();storeDraft();$('ji-status').textContent='FltPlan data applied to '+navLogs.length+' legs. Verify fuel plans.';return;}
  if(document.querySelector('input[name="ji-mode"]:checked')?.value==='revise'){
   if(!model.legs.length){alert('Open an existing trip before revising.');return;}
-  const normalized=x=>String(x||'').toUpperCase().replace(/^K(?=[A-Z]{3}$)/,'');
-  const changes=[],matched=[],used=new Set(),issues=[];
-  if(legs[0].aircraft.replace(/^N/i,'')!==model.tail){alert('Aircraft does not match the open trip. Nothing changed.');return;}
-  // Match by original leg number first, then by route/date. Ambiguities are blocked.
-  for(let j=0;j<legs.length;j++){
-   const incoming=legs[j];const date=incoming.departureLocalDate||incoming.departureUTCDate;
-   const candidates=model.legs.map((old,i)=>({old,i})).filter(({old,i})=>!used.has(i)&&old.trip_code===incoming.tripCode&&(old.trip_date===date||old.departure_utc_date===incoming.departureUTCDate));
-   let hit=candidates.filter(({old})=>normalized(old.departure)===normalized(incoming.from)&&normalized(old.destination)===normalized(incoming.to));
-   if(hit.length!==1&&candidates.length===1)hit=candidates;
-   if(hit.length!==1){issues.push('Leg '+(j+1)+' cannot be matched uniquely; existing legs will not be changed.');continue;}
-   const {old,i}=hit[0];used.add(i);matched.push({incoming,i});
-   const airportChanged=normalized(old.departure)!==normalized(incoming.from)||normalized(old.destination)!==normalized(incoming.to);
-   const fields={trip_date:date,departure_utc_date:incoming.departureUTCDate||'',arrival_utc_date:incoming.arrivalUTCDate||'',departure:incoming.from,destination:incoming.to,to_utc:incoming.departureUTC||'',land_utc:incoming.arrivalUTC||'',departure_local_label:incoming.departureLocalLabel||'',arrival_local_label:incoming.arrivalLocalLabel||'',departure_local_key:JSON.stringify([incoming.from,incoming.departureUTCDate||'',incoming.departureUTC||'']),arrival_local_key:JSON.stringify([incoming.to,incoming.arrivalUTCDate||'',incoming.arrivalUTC||'']),arrival_fbo:incoming.arrivalFBO||old.arrival_fbo};
-   const diff=Object.entries(fields).filter(([k,v])=>String(old[k]??'')!==String(v??''));
-   if(diff.length)changes.push({i,fields,diff,airportChanged});
+  const norm=x=>String(x||'').toUpperCase().replace(/^K(?=[A-Z]{3}$)/,'');
+  const route=l=>norm(l.departure)+'>'+norm(l.destination);
+  const incomingRoute=l=>norm(l.from)+'>'+norm(l.to);
+  const codes=[...new Set(legs.map(l=>l.tripCode))];
+  if(codes.some(c=>!c||!model.legs.some(l=>l.trip_code===c))){alert('Unrecognized Trip Code. Use New Flight Plan or add-trip workflow.');return;}
+  const next=clone(model), tail=legs[0].aircraft.replace(/^N/i,'');
+  const newAC=aircraftData.find(a=>a.tail===tail),oldAC=aircraftData.find(a=>a.tail===model.tail);
+  if(!newAC){alert('Aircraft not in reference database.');return;}
+  if(tail!==model.tail&&model.legs.some(l=>!codes.includes(l.trip_code))){alert('Aircraft conflict with unchanged Trip Codes. Continuous fuel planning cannot proceed.');return;}
+  const tailChanged=tail!==model.tail, typeChanged=newAC.type!==oldAC?.type;
+  const changes=[], mapped=new Map();let scheduleChanged=false,structureChanged=false,departureChanged=false;
+  const replacements=new Map();
+  for(const code of codes){
+   const old=model.legs.filter(l=>l.trip_code===code), incoming=legs.filter(l=>l.tripCode===code);
+   if(old.map(route).join('|')!==incoming.map(incomingRoute).join('|'))structureChanged=true;
+   const out=incoming.map((l,j)=>{
+    const hits=old.filter(o=>route(o)===incomingRoute(l));
+    const sameSequence=old.map(route).join('|')===incoming.map(incomingRoute).join('|');
+    const prior=hits.length===1&&incoming.filter(x=>incomingRoute(x)===incomingRoute(l)).length===1?hits[0]:sameSequence&&hits.length===1?old[j]:null;
+    const x=prior?clone(prior):emptyLeg();
+    const fields={trip_code:code,trip_date:l.departureLocalDate||l.departureUTCDate||'',departure_utc_date:l.departureUTCDate||'',arrival_utc_date:l.arrivalUTCDate||'',departure:l.from,destination:l.to,to_utc:l.departureUTC||'',land_utc:l.arrivalUTC||'',departure_local_label:l.departureLocalLabel||'',arrival_local_label:l.arrivalLocalLabel||'',departure_local_key:JSON.stringify([l.from,l.departureUTCDate||'',l.departureUTC||'']),arrival_local_key:JSON.stringify([l.to,l.arrivalUTCDate||'',l.arrivalUTC||'']),arrival_fbo:l.arrivalFBO||prior?.arrival_fbo||''};
+    for(const [k,v] of Object.entries(fields)){if(String(x[k]??'')!==String(v??'')){changes.push(code+' leg '+(j+1)+' '+k+': '+(x[k]||'TBD')+' → '+(v||'TBD'));if(['trip_date','departure_utc_date','arrival_utc_date','to_utc','land_utc'].includes(k))scheduleChanged=true;}}
+    Object.assign(x,fields);
+    if(!prior||typeChanged){for(const k of ['burn_lb','required_fuel_lb','fp_route','fp_altitude','fp_alternate','fp_departure_elev','fp_arrival_elev','fp_distance_nm'])x[k]='';x.fp_needs_review=true;}
+    if(!prior){for(const k of ['fuel_price_per_gal','waiverable_ramp_fee_usd','minimum_gallons_for_waiver','mandatory_fees_usd','fuel_purchase_method'])x[k]='';if(!old.some(o=>norm(o.departure)===norm(l.from)))departureChanged=true;}
+    if(tailChanged)x.zfw_lb='';
+    mapped.set(legs.indexOf(l),x);return x;
+   });replacements.set(code,out);
   }
-  if(issues.length||matched.length!==legs.length||used.size!==model.legs.length){
-   alert('REVISION BLOCKED — trip structure or matching requires manual review. No changes made.\n\n'+issues.join('\n')+'\nMatched '+matched.length+' of '+legs.length+' uploaded legs against '+model.legs.length+' existing legs. Added/removed legs are not yet supported by this revision importer.');return;
-  }
-  if(!changes.length&&navLogs.length){if(!confirm('Itinerary unchanged. Apply '+navLogs.length+' matching FltPlan logs?'))return;try{localStorage.setItem('ozair-revision-backup-'+Date.now(),JSON.stringify({savedAt:new Date().toISOString(),model:clone(model),version}));}catch(e){alert('Recovery snapshot failed.');return;}applyNav(model.legs);markDirty();render();storeDraft();return;}if(!changes.length){$('ji-status').textContent='No itinerary differences found. Existing fuel planning preserved.';return;}
-  const report=changes.map(c=>'Leg '+(c.i+1)+(c.airportChanged?' — AIRPORT CHANGE / FUEL REVIEW REQUIRED':' — schedule/details only')+'\n'+c.diff.map(([k,v])=>'  '+k+': '+String(model.legs[c.i][k]??'—')+' → '+String(v||'—')).join('\n')).join('\n\n');
-  if(!confirm('REVISED ITINERARY PREVIEW\n\n'+report+'\n\nPilot fuel entries will be preserved. Airport changes will clear active FltPlan burn/required fuel and flag the leg for a replacement NavLog.\n\nApply these changes?'))return;
-  // Recovery snapshot in browser storage; if unavailable, block rather than risk destructive revision.
-  try{localStorage.setItem('ozair-revision-backup-'+Date.now(),JSON.stringify({savedAt:new Date().toISOString(),model:clone(model),version}));}
-  catch(e){alert('Cannot save recovery snapshot. Revision canceled: '+e.message);return;}
-  for(const c of changes){const old=model.legs[c.i];Object.assign(old,c.fields);
-   if(c.airportChanged){old.fp_previous={burn_lb:old.burn_lb,required_fuel_lb:old.required_fuel_lb,route:old.fp_route,alternate:old.fp_alternate};old.burn_lb='';old.required_fuel_lb='';old.fp_route='';old.fp_altitude='';old.fp_alternate='';old.fp_departure_elev='';old.fp_arrival_elev='';old.fp_distance_nm='';old.fp_needs_review=true;}
-  }
-  applyNav(model.legs);
-  markDirty();render();storeDraft();$('ji-status').textContent='Revision applied to '+changes.length+' leg(s). '+changes.filter(x=>x.airportChanged).length+' airport change(s) require replacement FltPlan and fuel review.';
+  const emitted=new Set();next.legs=model.legs.flatMap(l=>{if(!replacements.has(l.trip_code))return [clone(l)];if(emitted.has(l.trip_code))return [];emitted.add(l.trip_code);return replacements.get(l.trip_code);});
+  next.tail=tail;if(tailChanged)next.initial='';
+  if(scheduleChanged||structureChanged)for(const l of next.legs){for(const k of ['temperature_band','arrival_temperature_band','forecast_temp_c','arrival_forecast_temp_c','forecast_source','arrival_forecast_source','forecast_key','arrival_forecast_key'])l[k]='';l.forecast_status=l.arrival_forecast_status='Revision: temperature required';}
+  if(departureChanged&&next.density_method!=='forecast')next.density_method='forecast';
+  if(typeChanged||structureChanged)for(const l of next.legs)for(const p of ['1','2','3'])l.plans[p]={purchase_lb:''};
+  for(const n of navLogs){const l=mapped.get(n.targetIndex);if(l)for(const [k,v] of Object.entries({burn_lb:n.burn,required_fuel_lb:n.required,fp_route:n.route,fp_altitude:n.altitude,fp_alternate:n.alternate,fp_departure_elev:n.depElev,fp_arrival_elev:n.arrElev,fp_distance_nm:n.distance}))if(v!==null&&v!==undefined&&v!=='')l[k]=v;}
+  if(JSON.stringify(next)===JSON.stringify(model)){$('ji-status').textContent='No changes detected.';return;}
+  const dlg=document.createElement('dialog');dlg.style.cssText='max-width:90vw;width:650px;max-height:85vh;padding:20px;';
+  dlg.innerHTML='<h2>Trip Revision Review — DEVELOPMENT</h2><p>'+esc(codes.join(', '))+' · '+model.legs.length+' → '+next.legs.length+' legs</p><p>'+esc(model.tail)+' → '+esc(tail)+'</p><p>'+esc([typeChanged||structureChanged?'All three fuel plans cleared':'Fuel purchase inputs retained',scheduleChanged||structureChanged?'Temperatures cleared':'Temperatures retained',tailChanged?'Initial fuel and affected ZFW cleared':''].filter(Boolean).join(' • '))+'</p><pre style="white-space:pre-wrap">'+esc(changes.join('\n'))+'</pre><p>Development build: verify all retained planning data.</p><button data-cancel>Cancel</button> <button data-apply>Apply Revision</button>';
+  document.body.appendChild(dlg);dlg.querySelector('[data-cancel]').onclick=()=>dlg.close();dlg.onclose=()=>dlg.remove();dlg.querySelector('[data-apply]').onclick=()=>{try{localStorage.setItem('ozair-revision-backup-'+Date.now(),JSON.stringify({savedAt:new Date().toISOString(),model:clone(model),version}));}catch(e){alert('Recovery snapshot failed. No changes made.');return;}model=next;markDirty();render();storeDraft();$('ji-status').textContent='Revision applied. Verify all planning data.';dlg.close();};dlg.showModal();
   return;
  }
 
