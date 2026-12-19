@@ -1,9 +1,9 @@
-/* OzAir v0.32.35 DEV-03 — navigation recovery candidate.
+/* OzAir v0.32.35 DEV-04 — navigation recovery candidate.
    Never modify saved trips or other site storage. */
-const CACHE = 'ozair-v03235-dev-03';
+const CACHE = 'ozair-v03235-dev-04';
 const ROOT = new URL('./', self.registration.scope).href;
 const INDEX = new URL('index.html', ROOT).href;
-const MARKER = '<meta name="ozair-shell-build" content="0.32.35-dev-03"/>';
+const MARKER = '<meta name="ozair-shell-build" content="0.32.35-dev-04"/>';
 const ASSETS = ['manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 const NAV_TIMEOUT = 3000;
 const CACHE_TIMEOUT = 2000;
