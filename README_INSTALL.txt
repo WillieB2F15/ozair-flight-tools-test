@@ -1,19 +1,24 @@
-OzAir Flight Tools v0.32.35 DEV-04 — itinerary import correction (development test).
-Based on the iPad-validated DEV-03 startup recovery build. Not an operational-release approval.
+OzAir Flight Tools v0.32.35 DEV-05 — iPad navigation redirect correction (development test).
+Based on DEV-04. No changes to application JavaScript, saved trips, calculations,
+itinerary import, Flight Data Card, or PWA installation identity.
 
-Fixed: JetInsight summary rows with Pax: TBD were silently omitted because passenger count
-had to be numeric. Passenger count is now ignored when matching airport/date pairs.
-Recognized summary/detail leg headers are counted and an incomplete itinerary blocks import.
-Wrapped summary rows are recovered individually if possible.
-No changes to calculation or storage logic, Flight Data Card, manifest identity or startup recovery logic.
+An installed iPad reported "Response served by service worker has redirections".
+The live Cloudflare Pages site redirects /index.html (including query variants) to /.
+DEV-04 forwarded the followed, redirected Response to the navigation handler.
+DEV-05 fetches the canonical root directly with redirect:error, validates the HTML,
+returns a fresh response without redirect history, and sanitizes cached HTML.
+The prior timeout, offline recovery, exact-build installation validation and
+cache retention safeguards remain in place.
 
-Validation: Used the exact PDF.js 3.11.174 reader and the two supplied JetInsight crew itineraries
-(GHUYNG and 7IIG7U) and five supplied FltPlan PDFs. DEV-03 reproduced 4 legs. DEV-04 produced
-5 legs and 5 uniquely matched logs, including PDK-XNA and UTC date rollover. Tested numeric,
-TBD, blank, fractional, and unknown passenger counts, wrapped rows, and missing declared legs.
-All inline scripts and service worker parse successfully.
-Real installed-device import test remains required.
+Verified with actual local HTTP 308 redirects: DEV-04 returned a redirected Response;
+DEV-05 returned clean HTML for root, index and query variants; rejected an unexpected
+redirect and used the verified cache; sanitized redirected cache entries offline.
+All previous startup fault harness tests passed and application script bodies are
+identical to DEV-04. Actual iPad/installed-PWA verification remains necessary.
+No user trip data or source PDFs are included in this package.
 
-Use a development/test deployment; do not release to pilots without approval.
-Do not clear site data or uninstall existing apps. Verify imported legs and fuel values against
-source documents. No user trip data or source PDFs are included in this package.
+Do not clear website data or uninstall the existing app.
+If the old installed PWA cannot start online, try launching in Airplane Mode with
+Wi-Fi disabled, then restore Wi-Fi while open to allow an update check.
+Verify Development v0.32.35 DEV-05 on the Home Menu and confirm saved trip information,
+online/offline launches and restart before approving a pilot release.

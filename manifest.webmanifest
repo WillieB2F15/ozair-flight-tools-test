@@ -1,7 +1,7 @@
 {
   "name": "OzAir Flight Tools \u2014 Pilot Test",
   "short_name": "OzAir Tools",
-  "description": "OzAir Flight Tools v0.32.35 DEV-04",
+  "description": "OzAir Flight Tools v0.32.35 DEV-05",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

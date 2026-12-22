@@ -1,9 +1,9 @@
-/* OzAir v0.32.35 DEV-04 — navigation recovery candidate.
+/* OzAir v0.32.35 DEV-05 — navigation recovery candidate.
    Never modify saved trips or other site storage. */
-const CACHE = 'ozair-v03235-dev-04';
+const CACHE = 'ozair-v03235-dev-05';
 const ROOT = new URL('./', self.registration.scope).href;
 const INDEX = new URL('index.html', ROOT).href;
-const MARKER = '<meta name="ozair-shell-build" content="0.32.35-dev-04"/>';
+const MARKER = '<meta name="ozair-shell-build" content="0.32.35-dev-05"/>';
 const ASSETS = ['manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 const NAV_TIMEOUT = 3000;
 const CACHE_TIMEOUT = 2000;
@@ -27,13 +27,23 @@ async function isApp(response, requireCurrent = false) {
     (!requireCurrent || html.includes(MARKER));
 }
 
+// Return a fresh HTML response without a network redirect history.
+// Do not copy content encoding/length or redirect headers from a decoded body.
+async function cleanPage(response) {
+  const headers = new Headers(response.headers);
+  for (const name of ['content-length','content-encoding','transfer-encoding','location','content-location','etag','last-modified']) headers.delete(name);
+  headers.set('content-type','text/html; charset=utf-8');
+  headers.set('cache-control','no-store');
+  return new Response(await response.text(), {status:200, headers});
+}
+
 async function networkPage(url, ms, requireCurrent = false) {
   const controller = new AbortController();
   try {
     return await bounded((async () => {
-      const response = await fetch(url, {cache:'no-store', credentials:'same-origin', signal:controller.signal});
-      if (!(await isApp(response, requireCurrent))) throw new Error('Invalid OzAir page');
-      return response;
+      const response = await fetch(url, {cache:'no-store', credentials:'same-origin', redirect:'error', signal:controller.signal});
+      if (response.redirected || !(await isApp(response, requireCurrent))) throw new Error('Invalid OzAir page');
+      return await cleanPage(response);
     })(), ms);
   } catch (error) { controller.abort(); throw error; }
 }
@@ -60,7 +70,10 @@ function recoveryPage() {
 async function navigate(request) {
   // Cache access failures must not prevent a healthy network launch.
   try {
-    const response = await networkPage(request.url, NAV_TIMEOUT);
+    // Cloudflare Pages redirects /index.html to /. Fetch the canonical
+    // root directly for either known launch URL (including query strings).
+    // A follow-redirect response cannot satisfy a manual-redirect navigation.
+    const response = await networkPage(ROOT, NAV_TIMEOUT);
     // Only refresh this worker's exact-version cache; never mix releases.
     try {
       if (await isApp(response, true)) {
@@ -73,7 +86,7 @@ async function navigate(request) {
       const cached = await bounded((async () => {
         const cache = await caches.open(CACHE);
         const response = await cache.match(ROOT);
-        return await isApp(response, true) ? response : null;
+        return await isApp(response, true) ? await cleanPage(response) : null;
       })(), CACHE_TIMEOUT);
       if (cached) return cached;
     } catch (_) {}
